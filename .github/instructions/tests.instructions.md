@@ -98,6 +98,16 @@ A test project's name ends in `.UnitTests`, for example `MyApp.UnitTests` for `M
 </Project>
 ```
 
+If the test project fails with CS0121 in generated code, a source generator writes the same internal types into `MyApp` and into its tests. Keep that generator out of the test project:
+
+```xml
+  <Target Name="RemoveGenerators" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'Some.Package'" />
+    </ItemGroup>
+  </Target>
+```
+
 Run the tests from the folder of the solution:
 
 ```shell
@@ -106,7 +116,7 @@ dotnet test
 
 `global.json` selects Microsoft.Testing.Platform, so every test project in the repo has to run on it.
 
-A unit test project can't reference a .NET MAUI app, which targets only platforms. Test a class library that the app uses.
+A unit test project can't reference a .NET MAUI app that targets only platforms. Test a class library that the app uses, or [add a plain .NET target to the app](https://learn.microsoft.com/dotnet/maui/deployment/unit-testing#configure-a-net-maui-app-project-for-unit-testing).
 
 When the solution also has a .NET MAUI app, `dotnet test` can stop and ask for a device. Run one test project then: `dotnet test --project src/MyApp.UnitTests`.
 
