@@ -16,7 +16,9 @@ concurrency:
 
 env:
   # Path to the solution. Empty means the only .slnx or .sln file in the repo.
-  SOLUTION: ''
+  # The unit test project and what it references. The whole solution can't build here: the app's Release build for iOS
+  # names a provisioning profile, its Mac Catalyst minimum is too old for .NET 10, and GitTrends.Functions fails the package audit.
+  SOLUTION: 'GitTrends.UnitTests/GitTrends.UnitTests.csproj'
 
 defaults:
   run:
@@ -27,7 +29,7 @@ jobs:
   format:
     name: Format
     # To build on another runner, for example for iOS, change this line.
-    runs-on: ubuntu-latest
+    runs-on: xcode-27
     permissions:
       contents: read
     steps:
@@ -49,6 +51,10 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+
+      - name: Select Xcode
+        if: runner.os == 'macOS'
+        run: sudo xcode-select -s /Applications/Xcode_27.1.app
 
       # Only for projects that need a workload, because the command also installs the newest workload set
       # unless global.json names one with sdk.workloadVersion.

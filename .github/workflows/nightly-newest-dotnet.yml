@@ -15,7 +15,9 @@ concurrency:
 
 env:
   # Path to the solution. Empty means the only .slnx or .sln file in the repo.
-  SOLUTION: ''
+  # The unit test project and what it references. The whole solution can't build here: the app's Release build for iOS
+  # names a provisioning profile, its Mac Catalyst minimum is too old for .NET 10, and GitTrends.Functions fails the package audit.
+  SOLUTION: 'GitTrends.UnitTests/GitTrends.UnitTests.csproj'
 
 defaults:
   run:
@@ -26,7 +28,10 @@ jobs:
   build:
     name: Build and Test with the newest .NET
     # To build on another runner, for example for iOS, change this line.
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ xcode-27, windows-latest ]
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: read
     outputs:
@@ -71,6 +76,10 @@ jobs:
           global-json-file: global.json
           dotnet-quality: ga
 
+      - name: Select Xcode
+        if: runner.os == 'macOS'
+        run: sudo xcode-select -s /Applications/Xcode_27.1.app
+
       # Only for projects that need a workload. With none pinned in global.json, the command installs the newest workload set.
       - name: Install the newest workloads
         id: workloads
@@ -101,7 +110,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: test-results
+          # One name for each runner of the matrix, as in build.yml.
+          name: test-results-${{ runner.os }}
           path: artifacts/test-results
 
   report:
