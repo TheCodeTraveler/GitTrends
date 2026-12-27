@@ -1,0 +1,88 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  # Only a newer push to the same pull request cancels a run. A merge by GitHub Actions, such as the Dependabot auto-merge,
+  # starts no run on main.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Path to the solution. Empty means the only .slnx or .sln file in the repo.
+  SOLUTION: ''
+
+jobs:
+  build:
+    name: Build and Test
+    # To build on another runner, for example for iOS, change this line. A repository variable doesn't reach pull requests from forks.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the solution
+        run: |
+          solution="${SOLUTION:-$(git ls-files '*.slnx' '*.sln')}"
+          if [ ! -f "$solution" ]; then
+            echo "::error::Set SOLUTION in this workflow. It needs exactly one solution file, and found: ${solution:-none}"
+            exit 1
+          fi
+          echo "SOLUTION=$solution" >> "$GITHUB_ENV"
+          if [ -n "$(git ls-files '*.UnitTests.csproj')" ]; then
+            echo "HAS_UNIT_TESTS=true" >> "$GITHUB_ENV"
+          elif otherTests=$(git grep -liE '"(Microsoft\.NET\.Test\.Sdk|NUnit3TestAdapter|xunit\.v3(\.core)?(\.aot)?(\.mtp-[a-z0-9]+)?|TUnit|xunit\.runner\.visualstudio|MSTest(\.TestAdapter)?)"|MSTest\.Sdk|<IsTestProject>true' -- '*.csproj' ':!*.DeviceTests.csproj'); then
+            echo "::error::Only projects whose name ends in .UnitTests run here. Rename a unit test project. Exclude any other, such as UI tests, next to *.DeviceTests.csproj in this step. Found: ${otherTests//$'\n'/ }"
+            exit 1
+          else
+            echo "::notice::No *.UnitTests.csproj project, so there are no tests to run."
+          fi
+
+      - name: Install the .NET SDK from global.json
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # Only for projects that need a workload, because the command also installs the newest workload set
+      # unless global.json names one with sdk.workloadVersion.
+      - name: Install workloads
+        run: |
+          if git grep -qiE '<UseMaui(Core)?>true|(net[0-9]+\.[0-9]+|\$\(NetVersion\))-(android|ios|maccatalyst|macos|tvos|browser)' -- '*.csproj' '*.props' '*.targets'; then
+            dotnet workload restore "$SOLUTION"
+          fi
+
+      - name: Build
+        run: dotnet build "$SOLUTION" -c Release
+
+      # Runs the built test assemblies, because "dotnet test --solution" stops when the solution also has a .NET MAUI app.
+      - name: Test
+        if: env.HAS_UNIT_TESTS == 'true'
+        run: dotnet test --test-modules "**/bin/Release/**/*.UnitTests.dll" --report-trx --coverage --coverage-output-format cobertura --results-directory artifacts/test-results
+
+      # Turkish finds the most culture bugs: it upper-cases "i" to a dotted "İ", and it writes 3.5 as 3,5.
+      # Windows ignores LANG and LC_ALL, so this step is skipped there.
+      - name: Test again in Turkish
+        if: runner.os != 'Windows' && env.HAS_UNIT_TESTS == 'true'
+        env:
+          LANG: tr_TR.UTF-8
+          LC_ALL: tr_TR.UTF-8
+        run: dotnet test --test-modules "**/bin/Release/**/*.UnitTests.dll" --report-trx --results-directory artifacts/test-results/turkish
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results
+          path: artifacts/test-results

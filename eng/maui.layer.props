@@ -1,0 +1,10 @@
+<Project>
+  <!-- Problems in XAML and in Windows code that would otherwise only be warnings. A severity in .editorconfig doesn't reach the XAML ones.
+       XC0045 and MAUIG2045: a binding names a property that doesn't exist. XC0103: a markup extension doesn't say which services it needs.
+       XC0618: XAML uses an obsolete API. CsWinRT1028 and CsWinRT1030: a class that Windows calls isn't ready for trimming or NativeAOT.
+       The XC codes come from XamlC, which .NET MAUI 10 uses. The XAML source generator of .NET MAUI 11 reports MAUIG2045 and
+       CS0618 instead, and has no check like XC0103. -->
+  <PropertyGroup>
+    <WarningsAsErrors>$(WarningsAsErrors);XC0045;MAUIG2045;XC0103;XC0618;CsWinRT1028;CsWinRT1030</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

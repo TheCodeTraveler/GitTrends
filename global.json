@@ -1,7 +1,12 @@
 {
+  // The first SDK of the .NET major, or any newer SDK of the same major.
   "sdk": {
-    "version": "9.0.306",
+    "version": "10.0.100",
     "rollForward": "latestFeature",
     "allowPrerelease": false
+  },
+  // Without this, `dotnet test` on the .NET 10 SDK and later can't run Microsoft.Testing.Platform test projects.
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
   }
 }

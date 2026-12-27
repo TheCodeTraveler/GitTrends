@@ -1,10 +1,10 @@
-﻿# Suppress: EC112
 # top-most EditorConfig file
 root = true
 
 # Default settings:
-# A newline ending every file
 # Use 4 spaces as indentation
+# No newline at the end of a file. `dotnet format` removes the last line break of every C# file,
+# and `dotnet format --verify-no-changes` fails until it has.
 [*]
 insert_final_newline = false
 indent_style = space
@@ -15,9 +15,16 @@ indent_size = 4
 indent_style = tab
 indent_size = 4
 
-# Code files
+# Solution files
 [*.sln]
 indent_size = 4
+
+[*.slnx]
+indent_size = 2
+
+# YAML doesn't allow tabs
+[*.{yml,yaml}]
+indent_size = 2
 
 # Xml project files
 [*.{csproj,vbproj,vcxproj,vcxproj.filters,proj,projitems,shproj}]
@@ -40,17 +47,48 @@ indent_size = 2
 # Organize usings
 dotnet_sort_system_directives_first = true
 
-# IDE0160: Use file scoped namespace
+# Member order (see .github/instructions/csharp-style.instructions.md)
+# No project references StyleCop.Analyzers, because it is too noisy while you write code. So these StyleCop lines do nothing in a build.
+# A repo that references StyleCop.Analyzers removes that reference.
+# The lines are for eng/format.ps1, which turns StyleCop on for its own run only. The eight categories stay off so that only the order rules run then.
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpecialRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpacingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.ReadabilityRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.OrderingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.NamingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.MaintainabilityRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.LayoutRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.DocumentationRules.severity = none
+
+# SA1201: kinds of members, in the order given in .github/instructions/csharp-style.instructions.md
+dotnet_diagnostic.SA1201.severity = warning
+
+# SA1202: Elements should be ordered by access (public -> internal -> protected internal -> protected -> private protected -> private)
+dotnet_diagnostic.SA1202.severity = warning
+
+# SA1204: Static elements should appear before instance elements
+dotnet_diagnostic.SA1204.severity = warning
+
+# SA1214: Readonly fields should appear before non-readonly fields
+dotnet_diagnostic.SA1214.severity = warning
+
+# SA1215: Instance readonly elements should appear before instance non-readonly elements (StyleCop 1.3.180 reports this as SA1214)
+dotnet_diagnostic.SA1215.severity = warning
+
+# IDE0161: Use file scoped namespace
 csharp_style_namespace_declarations = file_scoped:error
 
 # CS4014: Because this call is not awaited, execution of the current method continues before the call is completed
 dotnet_diagnostic.CS4014.severity = error
 
-# CS2012: ValueTask instances returned from member invocations are intended to be directly awaited. Attempts to consume a ValueTask multiple times or to directly access one's result before it's known to be completed may result in an exception or corruption. Ignoring such a ValueTask is likely an indication of a functional bug and may degrade performance.
+# GitTrends' own rules
 dotnet_diagnostic.CS2012.severity = error
-
-# CS1998 : This async method lacks 'await' operators and will run synchronously. Consider using the 'await' operator to await non-blocking API calls, or 'await Task.Run(...)' to do CPU-bound work on a background thread.
 dotnet_diagnostic.CS1998.severity = error
+
+# CA2012: a ValueTask is awaited once, right away. CA2008: a task is started without saying which TaskScheduler runs it.
+# An existing repo that has these already can start them at warning.
+dotnet_diagnostic.CA2012.severity = error
+dotnet_diagnostic.CA2008.severity = error
 
 # Remove explicit default access modifiers
 dotnet_style_require_accessibility_modifiers = omit_if_default:error
@@ -60,6 +98,11 @@ dotnet_diagnostic.CA1063.severity = error
 
 # CA1001: Type owns disposable field(s) but is not disposable
 dotnet_diagnostic.CA1001.severity = error
+
+# Add braces (IDE0011)
+csharp_prefer_braces = true
+# Warning until the old code has braces.
+dotnet_diagnostic.IDE0011.severity = warning
 
 # Pattern matching
 dotnet_style_object_initializer = true:suggestion
@@ -80,10 +123,11 @@ dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion
 dotnet_diagnostic.IDE0303.severity = suggestion
 
 # Naming rules
-
+# IDE1006 is one switch for all the naming rules below, and `dotnet format` can't fix what it reports.
+# A new repo keeps it at error. An existing repo with other names starts at warning and renames first.
 dotnet_diagnostic.IDE1006.severity = error
 
-## Public Fields are kept Pascal Case
+## Public and Internal Fields are kept Pascal Case
 dotnet_naming_symbols.public_symbols.applicable_kinds           = field
 dotnet_naming_symbols.public_symbols.applicable_accessibilities = public, internal
 
@@ -101,6 +145,7 @@ dotnet_naming_rule.instance_fields_should_be_camel_case.style = instance_field_s
 dotnet_naming_symbols.instance_fields.applicable_kinds = field
 
 dotnet_naming_style.instance_field_style.capitalization = camel_case
+# GitTrends starts fields with "_".
 dotnet_naming_style.instance_field_style.required_prefix = _
 
 ## Static fields are camelCase
@@ -117,10 +162,14 @@ dotnet_naming_style.static_field_style.required_prefix = _
 
 # Modifier preferences
 csharp_prefer_static_local_function = true:suggestion
-csharp_preferred_modifier_order = public,private,protected,internal,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,volatile,async:error
+csharp_preferred_modifier_order = public,private,protected,internal,file,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,required,volatile,async:error
 
 # CA1822: Member does not access instance data and can be marked as static
+# Only a suggestion, so that it also suits projects with several target frameworks, where one platform's part may need the instance.
+# A repo with one target framework can raise it to error.
 dotnet_diagnostic.CA1822.severity = suggestion
+# Public and protected members stay instance members: making them static would break callers
+dotnet_code_quality.CA1822.api_surface = private, internal
 
 # CA1050: Declare types in namespaces
 dotnet_diagnostic.CA1050.severity = error
@@ -139,3 +188,18 @@ dotnet_diagnostic.CA1834.severity = error
 
 # IDE0220: Add explicit cast
 dotnet_diagnostic.IDE0220.severity = error
+
+# Warning CA2264 : Calling 'ArgumentNullException.ThrowIfNull' and passing a non-nullable value is a no-op
+dotnet_diagnostic.CA2264.severity = error
+
+# MVVMTK0042: the [ObservableProperty] field can be a partial property (only in projects that use [ObservableProperty])
+dotnet_diagnostic.MVVMTK0042.severity = error
+
+# Culture rules CA1304, CA1305, CA1310 and CA1311 report string and number calls that don't say which culture they use.
+# They are off, because they are noisy for people who contribute now and then. To turn them on, remove the "# " in front of these lines.
+# dotnet_diagnostic.CA1304.severity = warning
+# dotnet_diagnostic.CA1305.severity = warning
+# dotnet_diagnostic.CA1310.severity = warning
+# dotnet_diagnostic.CA1311.severity = warning
+
+csharp_space_after_keywords_in_control_flow_statements = true

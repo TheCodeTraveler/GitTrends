@@ -1,5 +1,14 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <Project>
+  <!-- No InternalsVisibleTo for the unit tests here: the app and the tests both get the internal extension methods that the
+       CommunityToolkit.Maui.Markup source generator writes, and the calls are then ambiguous (CS0121). -->
+
+  <!-- eng/format.ps1 runs this file on its own. A project in the root of the repo would compile it too, and fail (CS9298). -->
+  <ItemGroup Condition="'$(FileBasedProgram)' != 'true'">
+    <Compile Remove="$(MSBuildThisFileDirectory)eng/check-reordered-members.cs" />
+  </ItemGroup>
+
+  <!-- GitTrends' own platform folders and suffixes -->
   <ItemGroup Condition="$(TargetFramework.StartsWith('Xamarin.iOS')) != true AND $(TargetFramework.StartsWith('$(NetVersion)-ios')) != true">
     <Compile Remove="**\**\*.ios.cs" />
     <None Include="**\**\*.ios.cs" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
@@ -42,4 +51,7 @@
     <Compile Remove="**\net\**\*.cs" />
     <None Include="**\net\**\*.cs" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
   </ItemGroup>
+
+  <!-- Other layers add their targets in eng/<layer>.layer.targets, so that they don't have to edit this file. -->
+  <Import Project="$(MSBuildThisFileDirectory)eng/*.layer.targets" />
 </Project>

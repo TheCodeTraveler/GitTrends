@@ -1,0 +1,41 @@
+name: Feature proposal
+description: A new feature or a change to the public API
+title: "[Proposal] "
+labels: [new, proposal]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Talk it over first, in a discussion if this repository has them. Please don't propose large renames, or anything you can already do without changing this project.
+  - type: input
+    attributes:
+      label: Link to the discussion
+  - type: textarea
+    attributes:
+      label: Summary
+      description: One paragraph.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Motivation
+      description: Which problem does this solve, and for whom?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Design
+      description: Enough detail that someone else could build it.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Usage example
+      description: The code a user of this feature would write.
+      render: csharp
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Drawbacks and alternatives
+      description: Why not do this, and what else did you consider?

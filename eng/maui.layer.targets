@@ -1,0 +1,34 @@
+<Project>
+  <!--
+    In a project with several target frameworks, a file builds only for the platform in its name:
+    .android.cs, .ios.cs (iOS only), .maccatalyst.cs (Mac Catalyst only), .macios.cs (both), .windows.cs and .net.cs (no platform).
+    .shared.cs has no filter. Folder names don't count: a folder such as Net or Windows often holds code for every platform.
+  -->
+  <PropertyGroup Condition="'$(TargetFrameworks)' != '' AND '$(TargetFramework)' != ''">
+    <_PlatformSuffixTarget>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</_PlatformSuffixTarget>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFrameworks)' != '' AND '$(TargetFramework)' != '' AND '$(_PlatformSuffixTarget)' != 'android'">
+    <Compile Remove="**\*.android.cs" />
+    <None Include="**\*.android.cs" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFrameworks)' != '' AND '$(TargetFramework)' != '' AND '$(_PlatformSuffixTarget)' != 'ios'">
+    <Compile Remove="**\*.ios.cs" />
+    <None Include="**\*.ios.cs" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFrameworks)' != '' AND '$(TargetFramework)' != '' AND '$(_PlatformSuffixTarget)' != 'maccatalyst'">
+    <Compile Remove="**\*.maccatalyst.cs" />
+    <None Include="**\*.maccatalyst.cs" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFrameworks)' != '' AND '$(TargetFramework)' != '' AND '$(_PlatformSuffixTarget)' != 'ios' AND '$(_PlatformSuffixTarget)' != 'maccatalyst'">
+    <Compile Remove="**\*.macios.cs" />
+    <None Include="**\*.macios.cs" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFrameworks)' != '' AND '$(TargetFramework)' != '' AND '$(_PlatformSuffixTarget)' != 'windows'">
+    <Compile Remove="**\*.windows.cs" />
+    <None Include="**\*.windows.cs" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFrameworks)' != '' AND '$(TargetFramework)' != '' AND '$(_PlatformSuffixTarget)' != ''">
+    <Compile Remove="**\*.net.cs" />
+    <None Include="**\*.net.cs" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+  </ItemGroup>
+</Project>

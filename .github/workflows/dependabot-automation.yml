@@ -1,0 +1,60 @@
+# Approves and auto-merges minor and patch NuGet updates from Dependabot. Everything else waits for a person.
+# Repository settings it needs: "Allow auto-merge", "Allow GitHub Actions to create and approve pull requests",
+# and a ruleset on the default branch that requires status checks.
+name: Dependabot automation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    # Both checks, so that this job skips a commit that a person pushes to Dependabot's branch.
+    # An earlier approval stays, so the job below turns auto-merge off.
+    if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
+    steps:
+      - name: Read what Dependabot updates
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      # GitHub Actions updates stay manual: a new action version can read the tokens that other workflows hold.
+      - name: Approve and enable auto-merge
+        if: >-
+          steps.metadata.outputs.package-ecosystem == 'nuget' &&
+          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+           steps.metadata.outputs.update-type == 'version-update:semver-minor')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          REPOSITORY: ${{ github.repository }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+        run: |
+          # Without a required check, "gh pr merge --auto" merges at once, before anything has run.
+          # On an error, gh writes the answer to stdout, so the count is set here.
+          if ! required=$(gh api "repos/$REPOSITORY/rules/branches/$BASE_BRANCH" --jq '[.[] | select(.type == "required_status_checks")] | length'); then
+            required=0
+          fi
+          if [ "$required" = "0" ]; then
+            echo "::warning::Found no ruleset that requires status checks on $BASE_BRANCH, so this pull request waits for a person."
+            exit 0
+          fi
+          gh pr review --approve "$PR_URL"
+          gh pr merge --auto --squash "$PR_URL"
+
+  # An approval and auto-merge outlive a later push, so a person's commit would merge without a review.
+  stop-auto-merge:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.action == 'synchronize' && github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.auto_merge != null
+    steps:
+      - name: Turn off auto-merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --disable-auto "$PR_URL"

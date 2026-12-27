@@ -1,0 +1,15 @@
+{
+  "commit": "c69effac98666b49bf9852cccd033981080415bd",
+  "layers": [
+    "every-repo",
+    "github",
+    "dotnet",
+    "maui"
+  ],
+  "ownFiles": [
+    ".gitattributes",
+    ".github/dependabot.yml",
+    ".gitignore",
+    "Directory.Packages.props"
+  ]
+}

@@ -1,0 +1,117 @@
+# Runs eng/format.ps1 and opens or updates one pull request with the result. A person merges it.
+# Repository setting it needs: "Allow GitHub Actions to create and approve pull requests".
+# Its pull request starts no CI until someone approves the runs. A personal access token in the optional secret FORMAT_TOKEN starts CI by itself.
+name: Nightly format
+
+on:
+  schedule:
+    # Not on the hour, when GitHub delays scheduled runs the most.
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+
+env:
+  # Path to the solution. Empty means the only .slnx or .sln file in the repo.
+  SOLUTION: ''
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Building runs code from packages, so this job can only read.
+  format:
+    name: Format
+    # To build on another runner, for example for iOS, change this line.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the solution
+        run: |
+          solution="${SOLUTION:-$(git ls-files '*.slnx' '*.sln')}"
+          if [ ! -f "$solution" ]; then
+            echo "::error::Set SOLUTION in this workflow. It needs exactly one solution file, and found: ${solution:-none}"
+            exit 1
+          fi
+          echo "SOLUTION=$solution" >> "$GITHUB_ENV"
+
+      - name: Install the .NET SDK from global.json
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # Only for projects that need a workload, because the command also installs the newest workload set
+      # unless global.json names one with sdk.workloadVersion.
+      - name: Install workloads
+        run: |
+          if git grep -qiE '<UseMaui(Core)?>true|(net[0-9]+\.[0-9]+|\$\(NetVersion\))-(android|ios|maccatalyst|macos|tvos|browser)' -- '*.csproj' '*.props' '*.targets'; then
+            dotnet workload restore "$SOLUTION"
+          fi
+
+      # Debug, because dotnet format loads the source generators that a Debug build writes.
+      - name: Build
+        run: dotnet build "$SOLUTION"
+
+      # The pull request holds only what the script changes, not what the build rewrote.
+      - name: Undo changes that the build made
+        run: git checkout -- .
+
+      - name: Format
+        run: pwsh eng/format.ps1 -Target "$SOLUTION"
+
+      - name: Save the changes
+        run: git diff --binary -- '*.cs' '*.vb' > "$RUNNER_TEMP/format.patch"
+
+      - name: Upload the changes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: format-patch
+          path: ${{ runner.temp }}/format.patch
+
+  pull-request:
+    name: Open the pull request
+    needs: format
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the changes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: format-patch
+          path: ${{ runner.temp }}
+
+      # Also runs without changes, so that an open pull request that has nothing left to change is closed.
+      - name: Apply the changes
+        run: git apply --allow-empty "$RUNNER_TEMP/format.patch"
+
+      - name: Open or update the pull request
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        with:
+          token: ${{ secrets.FORMAT_TOKEN || github.token }}
+          branch: automation/format/${{ github.ref_name }}
+          delete-branch: true
+          # The default author is whoever last edited the schedule.
+          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          commit-message: Format code
+          title: Format code
+          body: |
+            The nightly format ran `eng/format.ps1`. This pull request has only formatted code.
+
+            Review it and merge it. Don't push to its branch, because the next run replaces what is there.
