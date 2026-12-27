@@ -75,7 +75,9 @@ class TrendsViewModelTests : BaseTest
 					.DailyViewsList?.FirstOrDefault(x => x.Day == dailyViewsModel_Final.Day);
 
 				if (dailyViewsModel_SavedToDatabase is null)
+				{
 					continue;
+				}
 
 				Assert.That(dailyViewsModel_Final.LocalDay, Is.EqualTo(dailyViewsModel_SavedToDatabase.LocalDay));
 				Assert.That(dailyViewsModel_Final.TotalViews, Is.EqualTo(dailyViewsModel_SavedToDatabase.TotalViews));
@@ -88,7 +90,9 @@ class TrendsViewModelTests : BaseTest
 					.DailyClonesList?.FirstOrDefault(x => x.Day == dailyClonesModel_Final.Day);
 
 				if (dailyClonesModel_SavedToDatabase is null)
+				{
 					continue;
+				}
 
 				Assert.That(dailyClonesModel_Final.LocalDay, Is.EqualTo(dailyClonesModel_SavedToDatabase.LocalDay));
 				Assert.That(dailyClonesModel_Final.TotalClones, Is.EqualTo(dailyClonesModel_SavedToDatabase.TotalClones));
@@ -162,7 +166,9 @@ class TrendsViewModelTests : BaseTest
 					.DailyViewsList?.FirstOrDefault(x => x.Day == dailyViewsModel_Final.Day);
 
 				if (dailyViewsModel_SavedToDatabase is null)
+				{
 					continue;
+				}
 
 				Assert.That(dailyViewsModel_Final.LocalDay, Is.EqualTo(dailyViewsModel_SavedToDatabase.LocalDay));
 				Assert.That(dailyViewsModel_Final.TotalViews, Is.EqualTo(dailyViewsModel_SavedToDatabase.TotalViews));
@@ -175,7 +181,9 @@ class TrendsViewModelTests : BaseTest
 					.DailyClonesList?.FirstOrDefault(x => x.Day == dailyClonesModel_Final.Day);
 
 				if (dailyClonesModel_SavedToDatabase is null)
+				{
 					continue;
+				}
 
 				Assert.That(dailyClonesModel_Final.LocalDay, Is.EqualTo(dailyClonesModel_SavedToDatabase.LocalDay));
 				Assert.That(dailyClonesModel_Final.TotalClones, Is.EqualTo(dailyClonesModel_SavedToDatabase.TotalClones));
@@ -251,9 +259,13 @@ class TrendsViewModelTests : BaseTest
 			Assert.That(trendsViewModel.StarsEmptyDataViewTitleText, Is.EqualTo(EmptyDataViewService.GetStarsEmptyDataViewTitleText(RefreshState.Succeeded, trendsViewModel.TotalStars)));
 
 			if (Math.Abs(trendsViewModel.DailyStarsList[^1].TotalStars - trendsViewModel.DailyStarsList[^2].TotalStars) < double.Epsilon)
+			{
 				Assert.That(trendsViewModel.DailyStarsList.Count - 1, Is.EqualTo(repository.StarCount));
+			}
 			else
+			{
 				Assert.That(trendsViewModel.DailyStarsList, Has.Count.EqualTo(repository.StarCount));
+			}
 		});
 	}
 
@@ -285,9 +297,13 @@ class TrendsViewModelTests : BaseTest
 			Assert.That(trendsViewModel.StarsEmptyDataViewTitleText, Is.EqualTo(EmptyDataViewService.GetStarsEmptyDataViewTitleText(RefreshState.Succeeded, trendsViewModel.TotalStars)));
 
 			if (Math.Abs(trendsViewModel.DailyStarsList[^1].TotalStars - trendsViewModel.DailyStarsList[^2].TotalStars) < double.Epsilon)
+			{
 				Assert.That(trendsViewModel.DailyStarsList.Count - 1, Is.EqualTo(repository.StarCount));
+			}
 			else
+			{
 				Assert.That(trendsViewModel.DailyStarsList, Has.Count.EqualTo(repository.StarCount));
+			}
 		});
 	}
 

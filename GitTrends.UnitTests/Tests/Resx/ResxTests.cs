@@ -80,25 +80,37 @@ class ResxTests : BaseTest
 		foreach (var fileWithExtraEntries in GetExtraEntries(resxFiles, defaultResx))
 		{
 			if (filesWithExtraEntries.Any(x => x.Language == fileWithExtraEntries.Language))
+			{
 				filesWithExtraEntries.First(x => x.Language == fileWithExtraEntries.Language).Entries.AddRange(fileWithExtraEntries.Entries);
+			}
 			else
+			{
 				filesWithExtraEntries.Add(new ResxFile(fileWithExtraEntries.Language, fileWithExtraEntries.Entries));
+			}
 		}
 
 		foreach (var fileWithMissingEntryData in GetFilesWithMissingEntryData(resxFiles, defaultResx))
 		{
 			if (filesWithMissingEntryData.Any(x => x.Language == fileWithMissingEntryData.Language))
+			{
 				filesWithMissingEntryData.First(x => x.Language == fileWithMissingEntryData.Language).Entries.AddRange(fileWithMissingEntryData.Entries);
+			}
 			else
+			{
 				filesWithMissingEntryData.Add(new ResxFile(fileWithMissingEntryData.Language, fileWithMissingEntryData.Entries));
+			}
 		}
 
 		foreach (var fileWithMissingEntryValues in GetFilesWithMissingEntryValue(resxFiles))
 		{
 			if (filesWithMissingEntryValue.Any(x => x.Language == fileWithMissingEntryValues.Language))
+			{
 				filesWithMissingEntryValue.First(x => x.Language == fileWithMissingEntryValues.Language).Entries.AddRange(fileWithMissingEntryValues.Entries);
+			}
 			else
+			{
 				filesWithMissingEntryValue.Add(new ResxFile(fileWithMissingEntryValues.Language, fileWithMissingEntryValues.Entries));
+			}
 		}
 
 		//Assert
@@ -185,7 +197,9 @@ class ResxTests : BaseTest
 		var assertionExceptionList = new List<AssertionException>();
 
 		if (type?.FullName is null)
+		{
 			throw new ArgumentException($"{nameof(Type.FullName)} cannot be null");
+		}
 
 		var availableResxsCultureInfos = GetAvailableResxCultureInfos(type.Assembly);
 
@@ -210,13 +224,17 @@ class ResxTests : BaseTest
 			foreach (DictionaryEntry? item in resourceSet)
 			{
 				if (item is null)
+				{
 					continue;
+				}
 
 				var key = item.Value.Key.ToString();
 				var value = item.Value.Value;
 
 				if (key is null || value is null)
+				{
 					continue;
+				}
 
 				resxEntryModelList.Add(new ResxEntryModel(type, key, value));
 			}
@@ -225,7 +243,9 @@ class ResxTests : BaseTest
 		}
 
 		if (assertionExceptionList.Any())
+		{
 			throw new AggregateException(assertionExceptionList);
+		}
 
 		return resxFiles;
 	}

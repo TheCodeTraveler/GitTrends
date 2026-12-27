@@ -21,7 +21,9 @@ class MockAnalyticsService : IAnalyticsService
 		if (table is not null)
 		{
 			foreach (var property in table)
+			{
 				Debug.WriteLine($"{property.Key}: {property.Value}");
+			}
 		}
 	}
 
@@ -56,7 +58,9 @@ class MockAnalyticsService : IAnalyticsService
 		if (properties != null)
 		{
 			foreach (var property in properties)
+			{
 				Trace.WriteLine($"{property.Key}: {property.Value}");
+			}
 		}
 
 		Trace.WriteLine(exception);

@@ -80,6 +80,20 @@ class ReferringSitesViewModelTests_AbuseApiLimit : BaseTest
 		}
 	}
 
+	protected static HttpClient CreateAbuseApiLimitHttpClient(string url)
+	{
+		var responseMessage = new HttpResponseMessage(HttpStatusCode.Forbidden);
+		responseMessage.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromMinutes(1));
+
+		var httpMessageHandler = new MockHttpMessageHandler();
+		httpMessageHandler.When($"{url}/*").Respond(request => responseMessage);
+
+		var httpClient = httpMessageHandler.ToHttpClient();
+		httpClient.BaseAddress = new Uri(url);
+
+		return httpClient;
+	}
+
 	protected override void InitializeServiceCollection()
 	{
 		var gitHubApiV3Client = RestService.For<IGitHubApiV3>(CreateAbuseApiLimitHttpClient(GitHubConstants.GitHubRestApiUrl));
@@ -100,19 +114,5 @@ class ReferringSitesViewModelTests_AbuseApiLimit : BaseTest
 		});
 
 		ServiceCollection.Initialize(azureFunctionsClient, gitHubApiV3Client, gitHubGraphQLCLient);
-	}
-
-	protected static HttpClient CreateAbuseApiLimitHttpClient(string url)
-	{
-		var responseMessage = new HttpResponseMessage(HttpStatusCode.Forbidden);
-		responseMessage.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromMinutes(1));
-
-		var httpMessageHandler = new MockHttpMessageHandler();
-		httpMessageHandler.When($"{url}/*").Respond(request => responseMessage);
-
-		var httpClient = httpMessageHandler.ToHttpClient();
-		httpClient.BaseAddress = new Uri(url);
-
-		return httpClient;
 	}
 }

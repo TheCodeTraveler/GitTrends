@@ -32,7 +32,9 @@ class FavIconServiceTests : BaseTest
 		var favIconImageSource = await favIconService.GetFavIconImageSource(new Uri(url), CancellationToken.None).ConfigureAwait(false);
 
 		if (favIconImageSource == ImageSource.FromFile(FavIconService.DefaultFavIcon))
+		{
 			Assert.Fail($"{nameof(FavIconService.GetFavIconImageSource)} returned the default image source");
+		}
 
 		//Assert
 		if (favIconImageSource is not UriImageSource uriImageSource)

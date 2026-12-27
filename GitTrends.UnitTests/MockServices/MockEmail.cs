@@ -2,7 +2,7 @@
 
 public class MockEmail : IEmail
 {
-	public Task ComposeAsync(EmailMessage? message) => Task.CompletedTask;
-
 	public bool IsComposeSupported { get; } = false;
+
+	public Task ComposeAsync(EmailMessage? message) => Task.CompletedTask;
 }

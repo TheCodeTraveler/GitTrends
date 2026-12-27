@@ -28,9 +28,13 @@ class MockSecureStorage : ISecureStorage
 	public Task SetAsync(string key, string value)
 	{
 		if (Hashtable.Contains(key))
+		{
 			Hashtable[key] = value;
+		}
 		else
+		{
 			Hashtable.Add(key, value);
+		}
 
 		return Task.CompletedTask;
 	}

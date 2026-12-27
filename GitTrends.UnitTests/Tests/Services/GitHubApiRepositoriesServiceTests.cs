@@ -445,9 +445,14 @@ class GitHubApiRepositoriesServiceTests : BaseTest
 				Assert.That(mobileReferringSite.FavIconImageUrl, Is.Not.Null);
 				Assert.That(mobileReferringSite.FavIcon, Is.Not.Null);
 				if (string.Empty == mobileReferringSite.FavIconImageUrl)
+				{
 					Assert.That(((FileImageSource?)mobileReferringSite.FavIcon)?.File, Is.EqualTo(FavIconService.DefaultFavIcon));
+				}
 				else
+				{
 					Assert.That(mobileReferringSite.FavIconImageUrl, Is.Not.Empty);
+				}
+
 				Assert.That(mobileReferringSite.IsReferrerUriValid);
 				Assert.That(mobileReferringSite.Referrer, Is.Not.Null);
 				Assert.That(mobileReferringSite.ReferrerUri, Is.Not.Null);
@@ -486,9 +491,14 @@ class GitHubApiRepositoriesServiceTests : BaseTest
 				Assert.That(mobileReferringSite.FavIcon, Is.Not.Null);
 				Assert.That(mobileReferringSite.FavIconImageUrl, Is.Not.Null);
 				if (string.Empty == mobileReferringSite.FavIconImageUrl)
+				{
 					Assert.That(((FileImageSource?)mobileReferringSite.FavIcon)?.File, Is.EqualTo(FavIconService.DefaultFavIcon));
+				}
 				else
+				{
 					Assert.That(mobileReferringSite.FavIconImageUrl, Is.Not.Empty);
+				}
+
 				Assert.That(mobileReferringSite.IsReferrerUriValid);
 				Assert.That(mobileReferringSite.Referrer, Is.Not.Null);
 				Assert.That(mobileReferringSite.Referrer, Is.Not.Empty);

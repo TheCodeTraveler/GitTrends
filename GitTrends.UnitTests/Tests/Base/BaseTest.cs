@@ -13,8 +13,6 @@ abstract class BaseTest : IDisposable
 	protected static string AuthenticatedGitHubUserAvatarUrl { get; } = "https://avatars.githubusercontent.com/u/13558917?u=6e0d77ca0420f418c8ad5110cb155dea5d427a35&v=4";
 	protected CancellationTokenSource TestCancellationTokenSource { get; private set; } = new();
 
-	protected static DecompressionMethods GetDecompressionMethods() => DecompressionMethods.Deflate | DecompressionMethods.GZip | DecompressionMethods.Brotli;
-
 	public void Dispose()
 	{
 		Dispose(true);
@@ -63,11 +61,15 @@ abstract class BaseTest : IDisposable
 		notificationService.UnRegister();
 	}
 
+	protected static DecompressionMethods GetDecompressionMethods() => DecompressionMethods.Deflate | DecompressionMethods.GZip | DecompressionMethods.Brotli;
+
 	protected static async Task AuthenticateUser(GitHubUserService gitHubUserService, GitHubGraphQLApiService gitHubGraphQLApiService, CancellationToken token)
 	{
 		var accessToken = await Mobile.Common.AzureFunctionsApiService.GetTestToken(token).ConfigureAwait(false);
 		if (accessToken.IsEmpty() || string.IsNullOrWhiteSpace(accessToken.AccessToken))
+		{
 			throw new InvalidOperationException("Invalid Token");
+		}
 
 		await gitHubUserService.SaveGitHubToken(accessToken).ConfigureAwait(false);
 

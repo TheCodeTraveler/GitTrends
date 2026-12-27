@@ -37,7 +37,9 @@ class RepositoryViewModelTests_ServerError : BaseTest
 		RepositoryViewModel.PullToRefreshFailed += HandlePullToRefreshFailed;
 
 		foreach (var repository in generatedRepositories)
+		{
 			await repositoryDatabase.SaveRepository(repository, TestCancellationTokenSource.Token).ConfigureAwait(false);
+		}
 
 		generatedRepositories = await repositoryDatabase.GetRepositories(TestCancellationTokenSource.Token).ConfigureAwait(false);
 

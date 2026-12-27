@@ -67,7 +67,9 @@ class RepositoryViewModelTests : BaseTest
 
 
 			foreach (var repository in repositoriesUpdatedInBackground)
+			{
 				Assert.That(visibleRepositoryList_Final.Any(x => x.Url == repository.Url));
+			}
 
 			foreach (var repository in visibleRepositoryList_Final)
 			{
@@ -413,9 +415,13 @@ class RepositoryViewModelTests : BaseTest
 
 		//Act
 		if (isDemo)
+		{
 			await gitHubAuthenticationService.ActivateDemoUser(TestCancellationTokenSource.Token).ConfigureAwait(false);
+		}
 		else
+		{
 			await AuthenticateUser(gitHubUserService, gitHubGraphQLApiService, TestCancellationTokenSource.Token).ConfigureAwait(false);
+		}
 
 		await repositoryViewModel.ExecuteRefreshCommand.ExecuteAsync(TestCancellationTokenSource.Token).ConfigureAwait(false);
 		repository_initial = repositoryViewModel.VisibleRepositoryList.First();
@@ -436,9 +442,13 @@ class RepositoryViewModelTests : BaseTest
 			Assert.That(repository_final.IsFavorite, Is.False);
 
 			if (isDemo)
+			{
 				Assert.That(favoriteUrls, Is.Empty);
+			}
 			else
+			{
 				Assert.That(repository_favorite.Url, Is.EqualTo(favoriteUrls.First()));
+			}
 		});
 	}
 

@@ -12,6 +12,21 @@ class RepositoryViewModelTests_AbuseLimit_RestApi : RepositoryViewModelTests_Abu
 	[Test]
 	public Task AbuseLimit_RestApi() => ExecutePullToRefreshCommandTestAbuseLimit();
 
+	protected static HttpClient CreateAbuseApiLimitHttpClient(string url)
+	{
+		var errorResponseMessage = new HttpResponseMessage(HttpStatusCode.Forbidden);
+		errorResponseMessage.Headers.Add(GitHubApiStatusService.RateLimitHeader, "5000");
+		errorResponseMessage.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromMinutes(1));
+
+		var httpMessageHandler = new MockHttpMessageHandler();
+		httpMessageHandler.When($"{url}/*").Respond(request => errorResponseMessage);
+
+		var httpClient = httpMessageHandler.ToHttpClient();
+		httpClient.BaseAddress = new Uri(url);
+
+		return httpClient;
+	}
+
 	protected override void InitializeServiceCollection()
 	{
 		var handler = new HttpClientHandler
@@ -31,20 +46,5 @@ class RepositoryViewModelTests_AbuseLimit_RestApi : RepositoryViewModelTests_Abu
 		});
 
 		ServiceCollection.Initialize(azureFunctionsClient, gitHubApiV3Client, gitHubGraphQLCLient);
-	}
-
-	protected static HttpClient CreateAbuseApiLimitHttpClient(string url)
-	{
-		var errorResponseMessage = new HttpResponseMessage(HttpStatusCode.Forbidden);
-		errorResponseMessage.Headers.Add(GitHubApiStatusService.RateLimitHeader, "5000");
-		errorResponseMessage.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromMinutes(1));
-
-		var httpMessageHandler = new MockHttpMessageHandler();
-		httpMessageHandler.When($"{url}/*").Respond(request => errorResponseMessage);
-
-		var httpClient = httpMessageHandler.ToHttpClient();
-		httpClient.BaseAddress = new Uri(url);
-
-		return httpClient;
 	}
 }
