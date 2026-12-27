@@ -34,7 +34,9 @@
          A test of your own obsolete API turns it off with #pragma. -->
     <WarningsAsErrors>$(WarningsAsErrors);CS0612;CS0618</WarningsAsErrors>
     <!-- A package with a known vulnerability (NU1901-NU1904), or a package source that has no vulnerability data (NU1905).
-         NU1900 stays a warning, because it only says that a source can't be reached. -->
+         NU1900 stays a warning, because it only says that a source can't be reached.
+         To accept one advisory for now, keep the codes and name it, with the reason, in an ItemGroup:
+         <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-xxxx-xxxx-xxxx" /> -->
     <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904;NU1905</WarningsAsErrors>
     <!-- Every NUnit.Analyzers rule that is a warning by default. The other test mistakes that it reports are errors already. -->
     <WarningsAsErrors>$(WarningsAsErrors);NUnit1002;NUnit1008;NUnit1021;NUnit1033;NUnit1034;NUnit2005;NUnit2006;NUnit2007;NUnit2008;NUnit2009;NUnit2015;NUnit2031;NUnit2047;NUnit2048;NUnit2049;NUnit2058</WarningsAsErrors>

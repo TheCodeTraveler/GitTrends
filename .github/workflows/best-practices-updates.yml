@@ -1,0 +1,158 @@
+# Runs apply.ps1 of https://github.com/TheCodeTraveler/dotnet-best-practices every week and opens or updates one pull
+# request with the result. A person merges it.
+# Without the token below it needs the repository setting "Allow GitHub Actions to create and approve pull requests".
+# GITHUB_TOKEN can't push changes to workflow files, and its pull requests start no CI until someone approves the runs.
+# A fine-grained personal access token in the secret BEST_PRACTICES_TOKEN does both: give it this repository, with read
+# and write access to Contents, Pull requests and Workflows.
+name: Best practices updates
+
+on:
+  schedule:
+    # Not on the hour, when GitHub delays scheduled runs the most.
+    - cron: '43 3 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # apply.ps1 comes from another repository, so this job can only read and never sees the token.
+  apply:
+    name: Apply
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.apply.outputs.code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run apply.ps1
+        id: apply
+        run: |
+          if [ ! -f .github/best-practices.json ]; then
+            echo "::notice::No .github/best-practices.json, so no layer is applied here and there is nothing to update."
+            exit 0
+          fi
+          git clone --quiet https://github.com/TheCodeTraveler/dotnet-best-practices "$RUNNER_TEMP/best-practices"
+          mkdir "$RUNNER_TEMP/update"
+          report="$RUNNER_TEMP/update/report.txt"
+          code=0
+          pwsh -NoProfile -File "$RUNNER_TEMP/best-practices/apply.ps1" > "$report" 2>&1 || code=$?
+          cat "$report"
+          { echo '````text'; cat "$report"; echo '````'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" != 0 ] && [ "$code" != 1 ]; then
+            echo "::error::apply.ps1 stopped. The log above and the run summary say why."
+            exit 1
+          fi
+          if [ "$code" = 1 ]; then
+            echo "::warning::apply.ps1 has something for a person to look at. See the run summary."
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # Without new commits for these layers only the commit in the record moved, which isn't worth a pull request.
+          : > "$RUNNER_TEMP/update/update.patch"
+          if grep -q '^Changes to these layers since the last update' "$report"; then
+            # Also stages files with conflict markers, which a pull request can't be made without.
+            git add -A
+            git diff --cached --binary HEAD > "$RUNNER_TEMP/update/update.patch"
+          fi
+
+      - name: Upload the update
+        if: steps.apply.outputs.code != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: best-practices-update
+          path: ${{ runner.temp }}/update
+
+  pull-request:
+    name: Open the pull request
+    needs: apply
+    if: needs.apply.outputs.code != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: automation/best-practices/${{ github.ref_name }}
+      BOT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the update
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: best-practices-update
+          path: ${{ runner.temp }}/update
+
+      # Also runs without changes, so that an open pull request that has nothing left to change is closed.
+      - name: Apply the changes
+        run: git apply --index --allow-empty "$RUNNER_TEMP/update/update.patch"
+
+      - name: Check that the changes can be pushed
+        env:
+          HAS_TOKEN: ${{ secrets.BEST_PRACTICES_TOKEN != '' }}
+        run: |
+          workflows=$(git diff --cached --name-only -- .github/workflows)
+          if [ "$HAS_TOKEN" != true ] && [ -n "$workflows" ]; then
+            echo "::error::This update changes workflow files, which GITHUB_TOKEN can't push: ${workflows//$'\n'/ }. Store a token in the secret BEST_PRACTICES_TOKEN (the top of this workflow says which), or run apply.ps1 yourself."
+            exit 1
+          fi
+
+      - name: Write the pull request text
+        env:
+          CODE: ${{ needs.apply.outputs.code }}
+        run: |
+          {
+            if [ "$CODE" = 1 ]; then
+              echo "**A person must finish this update before it is merged.** The end of the report lists what to look at. A file with a conflict is committed with its \`<<<<<<<\` markers."
+              echo
+            fi
+            echo 'This pull request updates the files from [dotnet-best-practices](https://github.com/TheCodeTraveler/dotnet-best-practices). Review and merge it. To fix something, push to this branch: the bot then leaves this pull request alone.'
+            echo
+            echo "What \`apply.ps1\` said. The changes it calls staged are already committed on this branch. Before you run one of its \`git show\` or \`git diff\` commands, run \`git fetch https://github.com/TheCodeTraveler/dotnet-best-practices\` in your clone."
+            echo
+            echo '````text'
+            cat "$RUNNER_TEMP/update/report.txt"
+            echo '````'
+          } > "$RUNNER_TEMP/body.md"
+
+      # The next step replaces the branch, which would throw away what a person committed there.
+      - name: Look for commits of a person
+        id: person
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commits=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base "$GITHUB_REF_NAME" --state open --limit 1 \
+            --json commits --jq '[.[].commits[].authors[].email | select(. != env.BOT_EMAIL)] | length')
+          if [ "$commits" != 0 ]; then
+            echo "::warning::A person committed to the open update pull request, so it stays as it is. Merge or close it to get newer updates."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the pull request
+        if: steps.person.outputs.changed != 'true'
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        with:
+          token: ${{ secrets.BEST_PRACTICES_TOKEN || github.token }}
+          branch: ${{ env.BRANCH }}
+          delete-branch: true
+          # The default author is whoever last edited the schedule, and the step above tells the bot's commits apart by it.
+          author: github-actions[bot] <${{ env.BOT_EMAIL }}>
+          commit-message: Update the best practices files
+          title: Update the best practices files
+          body-path: ${{ runner.temp }}/body.md
+          # A draft can't be merged by accident.
+          draft: ${{ needs.apply.outputs.code == '1' && 'always-true' || 'false' }}
