@@ -4,10 +4,9 @@
 name: Nightly format
 
 on:
-  schedule:
-    # Not on the hour, when GitHub delays scheduled runs the most.
-    - cron: '23 2 * * *'
-  workflow_dispatch:
+  # TEMPORARY: run on this test branch only.
+  push:
+    branches: [ try-nightly-format ]
 
 permissions: {}
 

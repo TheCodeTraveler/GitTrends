@@ -1,10 +1,9 @@
 name: Build and Test
 
 on:
+  # TEMPORARY: run on this test branch only.
   push:
-    branches: [ main ]
-  pull_request:
-  workflow_dispatch:
+    branches: [ try-nightly-format ]
 
 permissions:
   contents: read
@@ -26,6 +25,8 @@ jobs:
     name: Build and Test
     # To build on another runner, for example for iOS, change this line. A repository variable doesn't reach pull requests from forks.
     strategy:
+      # TEMPORARY: let both runners report, although each is expected to fail at the tests.
+      fail-fast: false
       matrix:
         os: [ xcode-27, windows-latest ]
     runs-on: ${{ matrix.os }}

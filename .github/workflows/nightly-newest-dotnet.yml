@@ -3,10 +3,9 @@
 name: Nightly newest .NET
 
 on:
-  schedule:
-    # Not on the hour, when GitHub delays scheduled runs the most.
-    - cron: '47 3 * * *'
-  workflow_dispatch:
+  # TEMPORARY: run on this test branch only.
+  push:
+    branches: [ try-nightly-format ]
 
 permissions: {}
 
@@ -29,6 +28,8 @@ jobs:
     name: Build and Test with the newest .NET
     # To build on another runner, for example for iOS, change this line.
     strategy:
+      # TEMPORARY: let both runners report, although each is expected to fail at the tests.
+      fail-fast: false
       matrix:
         os: [ xcode-27, windows-latest ]
     runs-on: ${{ matrix.os }}
