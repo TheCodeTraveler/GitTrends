@@ -49,7 +49,7 @@ Monitor the traffic to your GitHub Repos!<br/>
 
 -   Twitter: [@TheCodeTraveler](https://twitter.com/TheCodeTraveler)
 -   Blog: https://codetraveler.io
--   Github: [@TheCodeTraveler](https://github.com/TheCodeTraveler)
+-   GitHub: [@TheCodeTraveler](https://github.com/TheCodeTraveler)
 
 ## Show your support
 
